@@ -1,154 +1,31 @@
-import './Contact.css'
+import './Contact.css';
 import emailjs from '@emailjs/browser';
 import { useRef, useState } from "react";
-import ContactJson from './Utils/Contact.json'
-import { useNavigate } from "react-router-dom";
+import ContactJson from './Utils/Contact.json';
 import Modal from 'react-bootstrap/Modal';
-import { GitHub, Gps, Linke, Linkedn } from "./iconos/icons";
-
+import { Arrow, GitHub, Gps, Linke } from "./iconos/icons";
+import { useLocation } from 'react-router-dom';
 
 const Contact = () => {
-
   const form = useRef();
-
-  const [dataform, setDataForm] = useState({
-    name: '',
-    email: '',
-    asunto: '',
-    message: ''
-  })
-  const [modalShow, setModalShow] = useState(false)
-  const [modalShow2, setModalShow2] = useState(false)
-
-  const navigate = useNavigate();
-  const handleInputData = (e) => {
-    const { name, value } = e.target
-    setDataForm({ ...FormData, [name]: value });
-  }
-  const iconMapper = {
-    "GitHub": <GitHub/>,
-    "Linkedin": <Linke/>,
-    "Gps": <Gps/>
+  const location = useLocation();
+  const [dataform, setDataForm] = useState({ name: '', email: '', asunto: '', message: '' });
+  const [modal, setModal] = useState(null);
+  const iconMapper = { GitHub: <GitHub />, Linkedin: <Linke />, Gps: <Gps /> };
+  const handleInputData = (event) => setDataForm((previous) => ({ ...previous, [event.target.name]: event.target.value }));
+  const sendEmail = (event) => {
+    event.preventDefault();
+    if (Object.values(dataform).some((value) => !value.trim())) return setModal('error');
+    emailjs.sendForm('service_mdejbbf', 'template_pgpstxr', form.current, { publicKey: '9VZFudTH34NhOn8UU' }).then(() => {
+      setModal('success'); setDataForm({ name: '', email: '', asunto: '', message: '' });
+    }, () => setModal('send-error'));
   };
-
-
-  const validateForm = () => {
-    const formData = new FormData(form.current);
-    const newErrors = {};
-    
-    if (!formData.get('name')) {
-        newErrors.user_name = 'El nombre es obligatorio';
-    }
-    if (!formData.get('email')) {
-        newErrors.user_email = 'El correo electrónico es obligatorio';
-    }
-    if (!formData.get('asunto')) {
-        newErrors.asunto = 'El asunto es obligatorio';
-    }
-    if (!formData.get('message')) {
-        newErrors.message = 'El mensaje es obligatorio';
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setModalShow2(true)
-      return false;
-    }
-
-    return true;
+  return <section className="contact-page" id="contacto">
+    {location.pathname === '/contact' && <a className="back-home" href="/" aria-label="Regresar al inicio"><Arrow /><span>Inicio</span></a>}
+    <div className="contact-section">
+    <div className="contact-intro"><span className="section-kicker">Hablemos</span><h2>¿Tienes una idea en mente?</h2><p>Estoy disponible para conversar sobre oportunidades, proyectos y colaboraciones.</p><div className="contact-links">{ContactJson.map((contact) => contact.link ? <a key={contact.name} href={contact.link} target="_blank" rel="noreferrer"><span>{iconMapper[contact.icono]}</span>{contact.name}</a> : <p key={contact.name}><span>{iconMapper[contact.icono]}</span>{contact.name}</p>)}</div></div>
+    <div className="contact-panel"><h3>Envíame un mensaje</h3><p>Te responderé lo antes posible.</p><form ref={form} onSubmit={sendEmail} className="contact-form"><div className="contact-fields"><label>Nombre<input type="text" placeholder="Tu nombre" name="name" value={dataform.name} onChange={handleInputData} /></label><label>Correo<input type="email" placeholder="tu@correo.com" name="email" value={dataform.email} onChange={handleInputData} /></label></div><label>Asunto<input type="text" placeholder="¿En qué puedo ayudarte?" name="asunto" value={dataform.asunto} onChange={handleInputData} /></label><label>Mensaje<textarea placeholder="Cuéntame sobre tu proyecto..." name="message" value={dataform.message} onChange={handleInputData} /></label><button className="contact-submit" type="submit">Enviar mensaje</button></form></div>
+    </div><Modal show={Boolean(modal)} onHide={() => setModal(null)} centered data-bs-theme="dark"><div className="modalContent"><h2 className="modalTitle">{modal === 'success' ? '¡Mensaje enviado con éxito!' : modal === 'error' ? 'Completa todos los campos para continuar.' : 'No fue posible enviar el mensaje. Inténtalo nuevamente.'}</h2><button onClick={() => setModal(null)} className={`modalButton ${modal === 'success' ? 'accept' : 'error'}`}>Entendido</button></div></Modal>
+  </section>;
 };
-
-  const sendEmail = (e) => {
-    e.preventDefault();
-
-    if (!validateForm()) {
-      return;
-  }
-
-
-    emailjs
-      .sendForm('service_mdejbbf', 'template_pgpstxr', form.current, {
-        publicKey: '9VZFudTH34NhOn8UU',
-      })
-      .then(
-        () => {
-          console.log('SUCCESS!');
-          setModalShow(true)
-          setDataForm({
-            name: '',
-            email: '',
-            asunto: '',
-            message: ''
-          })
-        },
-        (error) => {
-          console.log('FAILED...', error.text);
-        },
-      );
-  };
-
-  const handleHome = () => {
-    navigate('/')
-  }
-
-  return (
-    <>
-      <h1 className="cont" id="contacto" >Contactame :D</h1>
-      <div className="contain-contact" >
-        <div className="contact" >
-          <div className="contact-con" >
-            <h2>Llevemos tu proyecto al siguiente nivel.</h2>
-            <p>¿Tienes alguna pregunta, propuesta o simplemente quieres saludar? No dudes en escribir.</p>
-            <form ref={form} onSubmit={sendEmail} className="formSent" >
-              <div className="personal-data" >
-                <input type="text" placeholder="name" name="name" value={dataform.name} onChange={handleInputData} />
-                <input type="email" placeholder="email" name="email" value={dataform.email} onChange={handleInputData} />
-              </div>
-              <input className="asunto" type="text" placeholder="Subject" name="asunto" value={dataform.asunto} onChange={handleInputData} />
-              <textarea className="message" type="text" placeholder="Message" name="message" value={dataform.message} onChange={handleInputData} />
-              <div className="containerButton" >
-                <button className="sent" type="submit">Enviar</button>
-              </div>
-            </form>
-          </div>
-        </div>
-        <div className="formas-contact" >
-          {ContactJson.map( (contact, index) => {
-            return (
-              <div key={index} className="containerCon" id="#contacto" >
-                <a href={contact.link} target="_blank">
-                  <span className="iconContainer" >
-                    {iconMapper[contact.icono]}
-                  </span>
-                  <p className="link">{contact.name}</p>
-                </a>
-              </div>
-            )
-          } ) }
-        </div>
-        
-      <Modal show={modalShow} onHide={() => setModalShow(false)} centered data-bs-theme="dark">
-        <div className="modalContent">
-          <h2 className="modalTitle">¡El correo fue enviado con éxito! :3</h2>
-          <div className="modalButtonGroup">
-            <button onClick={() => setModalShow(false)} className="modalButton accept">
-              Accept
-            </button>
-          </div>
-        </div>
-      </Modal>
-      <Modal show={modalShow2} onHide={() => setModalShow2(false)} centered data-bs-theme="dark">
-        <div className="modalContent">
-          <h2 className="modalTitle">¡Los campos están vacíos! :´D</h2>
-          <div className="modalButtonGroup">
-            <button onClick={() => setModalShow2(false)} className="modalButton error">
-              Accept
-            </button>
-          </div>
-        </div>
-      </Modal>
-      </div>
-    </>
-  )
-}
-
 export default Contact;
